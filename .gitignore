@@ -1,0 +1,9 @@
+/target/
+/data/
+/secrets/
+/review/
+/.env*
+*.sqlite*
+*.xlsx
+*.pdf
+SeedData.*
