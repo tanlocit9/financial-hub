@@ -1,0 +1,1 @@
+ALTER TABLE pdf_sources ADD COLUMN bank_key TEXT NOT NULL DEFAULT 'vib';

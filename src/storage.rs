@@ -34,10 +34,16 @@ fn s3() -> Result<impl ObjectStore> {
         .context("Invalid S3 configuration")?)
 }
 
-pub async fn put(app: &App, backend: &str, key: &str, bytes: Vec<u8>) -> Result<()> {
+pub async fn put(
+    app: &App,
+    backend: &str,
+    bank_key: &str,
+    key: &str,
+    bytes: Vec<u8>,
+) -> Result<()> {
     if backend == "s3" {
         s3()?
-            .put(&Path::from(format!("vib/{key}.pdf")), bytes.into())
+            .put(&Path::from(format!("{bank_key}/{key}.pdf")), bytes.into())
             .await
             .context("Could not write the PDF to S3")?;
     } else {
@@ -54,13 +60,15 @@ pub async fn put(app: &App, backend: &str, key: &str, bytes: Vec<u8>) -> Result<
     Ok(())
 }
 
-pub async fn get(app: &App, backend: &str, key: &str) -> Result<Vec<u8>> {
+pub async fn get(app: &App, backend: &str, bank_key: &str, key: &str) -> Result<Vec<u8>> {
     ensure!(
         key.len() == 64 && key.bytes().all(|byte| byte.is_ascii_hexdigit()),
         "Invalid PDF storage key"
     );
     let bytes = if backend == "s3" {
-        let response = s3()?.get(&Path::from(format!("vib/{key}.pdf"))).await?;
+        let response = s3()?
+            .get(&Path::from(format!("{bank_key}/{key}.pdf")))
+            .await?;
         ensure!(
             response.meta.size <= LIMIT as u64,
             "The PDF exceeds the size limit"

@@ -27,10 +27,23 @@ async fn app() -> (tempfile::TempDir, App) {
 #[tokio::test]
 async fn gmail_replay_and_metadata_recovery() {
     let (_tmp, app) = app().await;
-    let save = || gmail::save(&app, "local", "message-1", "attachment-1", "vib", bytes());
+    let save = || {
+        gmail::save(
+            &app,
+            "local",
+            "message-1",
+            "attachment-1",
+            "vib",
+            "vib",
+            bytes(),
+        )
+    };
     assert!(save().await.is_err());
     let key = storage::digest(&bytes());
-    assert_eq!(storage::get(&app, "local", &key).await.unwrap(), bytes());
+    assert_eq!(
+        storage::get(&app, "local", "vib", &key).await.unwrap(),
+        bytes()
+    );
     let rows: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM pdf_sources")
         .fetch_one(&app.db)
         .await
@@ -73,9 +86,17 @@ async fn duplicate_period_and_conflicting_due_date() {
     let (_tmp, app) = app().await;
     db::add_card(&app.db, "vib", "Credit", "VIB").await.unwrap();
     for index in 1..=3 {
-        gmail::save(&app, "local", &index.to_string(), "part", "vib", bytes())
-            .await
-            .unwrap();
+        gmail::save(
+            &app,
+            "local",
+            &index.to_string(),
+            "part",
+            "vib",
+            "vib",
+            bytes(),
+        )
+        .await
+        .unwrap();
         let mut result = pdf::read(&bytes(), Some("fixture-pass")).unwrap();
         if index == 3 {
             result.due = db::date("2030-01-21").unwrap();
